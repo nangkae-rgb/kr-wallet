@@ -174,7 +174,7 @@ function walletHTML(){
   var w=S.wallet,h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(walletTotal())+'원</b></div><div class="chips" style="margin-top:10px">';
   DENOMS.forEach(function(n){
     var count=Number(w.counts[String(n)])||0;
-    h+='<div class="chip" style="display:flex;align-items:center;gap:7px;padding:7px 9px"><span>'+f(n)+'원</span><input class="cnt" data-wallet-count="'+n+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+f(n)+'원 수량"><span>'+(n>=1000?'장':'개')+'</span><button data-wallet-minus="'+n+'" aria-label="화폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="화폐 추가">＋</button></div>';
+    h+='<div class="chip" style="display:flex;align-items:center;gap:7px;padding:7px 9px"><span>'+f(n)+'원</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+f(n)+'원 수량"><span>'+(n>=1000?'장':'개')+'</span><button data-wallet-minus="'+n+'" aria-label="화폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="화폐 추가">＋</button></div>';
   });
   h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">수량 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+'원</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button></div>';
   return h;
@@ -224,6 +224,8 @@ function bindMain(){
   };
   var wc=document.querySelectorAll("[data-wallet-count]");
   for(var wk=0;wk<wc.length;wk++){
+    wc[wk].onfocus=function(){this.select()};
+    wc[wk].onclick=function(){this.select()};
     wc[wk].onkeydown=function(e){if(e.key==="Enter")this.blur()};
     wc[wk].onchange=function(){
       var n=+this.getAttribute("data-wallet-count"),k=String(n);
