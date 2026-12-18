@@ -76,15 +76,19 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 2px 6px}
 <div class="toast" id="toast"></div>
 <script>
 var KEY="kr-wallet-v1";
-var CATS=[["🍚","식비"],["🚕","교통"],["☕","카페"],["🛒","쇼핑"],["🏠","생활"],["🎮","여가"],["💊","건강"],["🎫","기타"]];
+var CATS=[["💌","경조사"],["🚕","교통"],["🍚","식비"],["🏥","병원"],["🎫","기타"]];
 var DENOMS=[50000,10000,5000,1000,500,100,50,10];
 var DB=loadDB();
 (function(){
   var v=0;try{v=+(localStorage.getItem("kr-wallet-category-version")||0)}catch(e){}
-  if(v<1){
-    var map={0:4,1:7,2:0,3:7,4:7,5:6,6:7};
-    DB.trips.forEach(function(t){(t.exp||[]).forEach(function(x){if(map[x.c]!==undefined)x.c=map[x.c];else x.c=7})});
-    try{localStorage.setItem("kr-wallet-category-version","1");localStorage.setItem("kr-wallet-v1-data",JSON.stringify(DB))}catch(e){}
+  if(v<2){
+    if(v<1){
+      var oldMap={0:4,1:7,2:0,3:7,4:7,5:6,6:7};
+      DB.trips.forEach(function(t){(t.exp||[]).forEach(function(x){x.c=oldMap[x.c]!==undefined?oldMap[x.c]:7})});
+    }
+    var map={0:2,1:1,2:4,3:4,4:4,5:4,6:3,7:4};
+    DB.trips.forEach(function(t){(t.exp||[]).forEach(function(x){x.c=map[x.c]!==undefined?map[x.c]:4})});
+    try{localStorage.setItem("kr-wallet-category-version","2");localStorage.setItem("kr-wallet-v1-data",JSON.stringify(DB))}catch(e){}
   }
 })();
 DB.trips.forEach(function(t){
@@ -93,7 +97,7 @@ DB.trips.forEach(function(t){
   DENOMS.forEach(function(n){if(!Number.isFinite(Number(t.wallet.counts[String(n)])))t.wallet.counts[String(n)]=0});
   if(!Number.isFinite(Number(t.wallet.misc)))t.wallet.misc=0;
 });
-var S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0], cat=0, editing=!S.name, pend=null, draft=null, P="", Q="", T="", tipEd=null, upOpen=false, edC=0, view="m", delT=null, payMiscAmt=0, payPick={"50000":0,"10000":0,"5000":0,"1000":0,"500":0,"100":0,"50":0,"10":0};
+var S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0], cat=2, editing=!S.name, pend=null, draft=null, P="", Q="", T="", tipEd=null, upOpen=false, edC=0, view="m", delT=null, payMiscAmt=0, payPick={"50000":0,"10000":0,"5000":0,"1000":0,"500":0,"100":0,"50":0,"10":0};
 
 function load(){var s=null;try{var j=localStorage.getItem(KEY);if(j)s=JSON.parse(j)}catch(e){}if(!s)s={name:"",cur:"KRW",total:0,rate:1,exp:[]};s.cur="KRW";if(!s.ups)s.ups=[];return s}
 function loadDB(){var d=null;try{var j=localStorage.getItem("kr-wallet-v1-data");if(j)d=JSON.parse(j)}catch(e){}
@@ -148,7 +152,7 @@ function mainHTML(){
       var k=dkey(x.t);
       if(k!==last){last=k;var ds=sum(S.exp.filter(function(y){return dkey(y.t)===k}));
         h+='<div class="day"><span>'+new Date(x.t).toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})+'</span><span>'+f(ds)+' '+u+'</span></div>'}
-      var c=CATS[x.c]||CATS[6], tm=new Date(x.t).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"});
+      var c=CATS[x.c]||CATS[4], tm=new Date(x.t).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"});
       if(x.up){h+='<div class="it"><div class="e">💵</div><div class="m"><b>'+esc(x.memo||"충전")+'</b><small>충전 · '+tm+'</small></div><div class="a" style="color:var(--ac)">+'+f(x.amt)+'</div><button class="del'+(pend===x.id?' ask':'')+'" data-d="'+x.id+'">'+(pend===x.id?'삭제?':'✕')+'</button></div>';return}
       h+='<div class="it"><div class="e">'+c[0]+'</div><div class="m"><b>'+esc(x.memo||c[1])+'</b><small>'+c[1]+' · '+tm+(x.tip?' · 팁 '+f(x.tip)+' 포함':'')+'</small></div><div class="a">-'+f(x.amt)+'</div><button class="del'+(x.tip?' has':'')+'" data-tp="'+x.id+'">수정</button><button class="del'+(pend===x.id?' ask':'')+'" data-d="'+x.id+'">'+(pend===x.id?'삭제?':'✕')+'</button></div>';
       if(tipEd===x.id)h+=editBox(x);
@@ -275,7 +279,7 @@ function bindMain(){
 function backupAllData(){
   try{
     save();
-    var payload={app:"kr-wallet",version:1,createdAt:new Date().toISOString(),data:DB};
+    var payload={app:"kr-wallet",version:2,createdAt:new Date().toISOString(),data:DB};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
     var url=URL.createObjectURL(blob),a=document.createElement("a");
     var d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
@@ -309,13 +313,14 @@ function restoreAllData(ev){
         if(!Number.isFinite(Number(t.total))||!Number.isFinite(Number(t.rate)))throw new Error("invalid");
         t.cur="KRW";
       });
+      if(!(parsed&&parsed.version>=2)){var rmap={0:2,1:1,2:4,3:4,4:4,5:4,6:3,7:4};incoming.trips.forEach(function(t){t.exp.forEach(function(x){x.c=rmap[x.c]!==undefined?rmap[x.c]:4})})}
       var active=incoming.trips.some(function(t){return t.id===incoming.a})?incoming.a:incoming.trips[0].id;
       if(!confirm("백업 파일의 지갑 기록 "+incoming.trips.length+"개를 복원할까요?\\n\\n현재 기기에 있는 지갑 기록은 백업 파일의 내용으로 교체됩니다.\\n복원 전 현재 기록도 자동으로 백업합니다."))return;
       backupAllData();
       DB={a:active,trips:incoming.trips};
       S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0];
       save();
-      cat=0;editing=false;draft=null;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;pend=null;view="m";
+      cat=2;editing=false;draft=null;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;pend=null;view="m";
       render();toast("백업을 복원했어요");
     }catch(e){alert("백업 파일을 읽을 수 없어요. 이 한국 지갑관리에서 만든 JSON 백업 파일인지 확인해 주세요.")}
   };
@@ -347,7 +352,7 @@ function shareExpenseHistory(){
   sorted.forEach(function(x){
     var k=dkey(x.t);
     if(k!==current){current=k;lines.push("");lines.push("▶ "+dateText(x.t))}
-    var c=CATS[x.c]||CATS[7];
+    var c=CATS[x.c]||CATS[4];
     var tm=new Date(x.t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
     var memo=x.memo?x.memo:"-";
     var tip=x.tip?" (팁 "+money(x.tip)+" 포함)":"";
@@ -397,14 +402,14 @@ function tripsHTML(){
 function bindTrips(){
   document.getElementById("tb").onclick=function(){view="m";render()};
   var os=document.querySelectorAll("[data-o]");
-  for(var i=0;i<os.length;i++)os[i].onclick=function(){var id=+this.getAttribute("data-o");S=DB.trips.filter(function(t){return t.id===id})[0];DB.a=id;cat=0;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;pend=null;view="m";save();render()};
+  for(var i=0;i<os.length;i++)os[i].onclick=function(){var id=+this.getAttribute("data-o");S=DB.trips.filter(function(t){return t.id===id})[0];DB.a=id;cat=2;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;pend=null;view="m";save();render()};
   var xs=document.querySelectorAll("[data-x]");
   for(var j=0;j<xs.length;j++)xs[j].onclick=function(){
     var id=+this.getAttribute("data-x");
     if(delT===id){DB.trips=DB.trips.filter(function(t){return t.id!==id});if(DB.a===id){DB.a=DB.trips[0].id;S=DB.trips[0]}delT=null;save();render();toast("삭제했어요")}
     else{delT=id;render();setTimeout(function(){if(delT===id&&view==="t"){delT=null;render()}},2500)}
   };
-  document.getElementById("nt").onclick=function(){var t={id:Date.now(),name:"",cur:"KRW",total:0,rate:1,exp:[],ups:[],wallet:{counts:{"50000":0,"10000":0,"5000":0,"1000":0,"500":0,"100":0,"50":0,"10":0},misc:0}};DB.trips.push(t);DB.a=t.id;S=t;cat=0;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;view="m";editing=true;save();render()};
+  document.getElementById("nt").onclick=function(){var t={id:Date.now(),name:"",cur:"KRW",total:0,rate:1,exp:[],ups:[],wallet:{counts:{"50000":0,"10000":0,"5000":0,"1000":0,"500":0,"100":0,"50":0,"10":0},misc:0}};DB.trips.push(t);DB.a=t.id;S=t;cat=2;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;view="m";editing=true;save();render()};
 }
 function num(id){var e=document.getElementById(id);return e?parseFloat(e.value.replace(/,/g,"")):NaN}
 function calc(){
