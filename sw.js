@@ -1,6 +1,6 @@
 // 한국 지갑 오프라인 지원
 // 앱을 고칠 때마다 아래 버전 숫자를 올리면 폰이 새 파일을 받아옵니다.
-var CACHE = "kr-wallet-v14";
+var CACHE = "kr-wallet-v15";
 var FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {

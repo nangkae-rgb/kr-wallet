@@ -183,7 +183,7 @@ function walletHTML(){
     var count=Number(w.counts[String(n)])||0;
     h+='<div class="chip bill-'+n+'" style="display:flex;align-items:center;gap:7px;padding:7px 9px"><span>'+f(n)+'원</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+f(n)+'원 수량"><span>'+(n>=1000?'장':'개')+'</span><button data-wallet-minus="'+n+'" aria-label="화폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="화폐 추가">＋</button></div>';
   });
-  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">수량 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+'원</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button></div>';
+  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">수량 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1;align-items:center"><span>기타 잔돈</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="miscAmount" type="text" inputmode="numeric" value="'+(Number(w.misc)||0)+'" aria-label="기타 잔돈 금액(원)" style="width:110px;text-align:right"><span>원</span></span></div></div>';
   return h;
 }
 function clearPayPick(){payMiscAmt=0;payPick={"50000":0,"10000":0,"5000":0,"1000":0,"500":0,"100":0,"50":0,"10":0}, pendingReceipt=null, edReceipt=null, edPayPick={}, edPayMisc=false;}
@@ -307,11 +307,17 @@ function bindMain(){
       toast(f(n)+"원 "+target+(n>=1000?"장":"개")+"으로 맞췄어요");
     };
   }
-  document.getElementById("editMisc").onclick=function(){
-    var v=prompt("기타 잔돈 금액(원)을 입력하세요",String(Number(S.wallet.misc)||0));
-    if(v===null)return;var n=Number(v);
-    if(!Number.isFinite(n)||n<0){toast("0 이상의 숫자를 입력해 주세요");return}
-    S.wallet.misc=n;save();render();toast("기타 잔돈을 수정했어요");
+  var miscEl=document.getElementById("miscAmount");
+  miscEl.onfocus=function(){this.select()};
+  miscEl.onclick=function(){this.select()};
+  miscEl.onkeydown=function(e){if(e.key==="Enter")this.blur()};
+  miscEl.onchange=function(){
+    var raw=String(this.value).trim().replace(/,/g,""),target=Number(raw);
+    if(raw===""||!Number.isFinite(target)){
+      toast("숫자를 입력해 주세요");render();return;
+    }
+    target=Math.round(target);S.wallet.misc=target;save();render();
+    toast("기타 잔돈을 "+f(target)+"원으로 맞췄어요");
   };
   var chips=document.querySelectorAll(".chip[data-c]");
   for(var i=0;i<chips.length;i++)chips[i].onclick=function(){cat=+this.getAttribute("data-c");var a=document.getElementById("amt").value,m=document.getElementById("memo").value;render();document.getElementById("amt").value=a;document.getElementById("memo").value=m};
